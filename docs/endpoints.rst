@@ -553,14 +553,6 @@ Uploads
     :undoc-members:
     :show-inheritance:
 
-Usage
------
-
-.. automodule:: mattermostautodriver.endpoints.usage
-    :members:
-    :undoc-members:
-    :show-inheritance:
-
 Users
 -----
 

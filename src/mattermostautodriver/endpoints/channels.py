@@ -64,6 +64,7 @@ class Channels(Base):
         header: str | None = None,
         managed_category_name: str | None = None,
         default_category_name: str | None = None,
+        property_values: list[dict[str, Any]] | None = None,
     ):
         """Create a channel
 
@@ -75,6 +76,8 @@ class Channels(Base):
         type: 'O' for a public channel, 'P' for a private channel
         managed_category_name: The name of the managed category to assign this channel to. Requires an Enterprise license and the ``ManagedChannelCategories`` feature flag to be enabled.
         default_category_name: Default sidebar category name for members when joining this channel. Requires ``EnableChannelCategorySorting`` to be enabled on the server.
+        property_values: Channel attribute values to set when the channel is created (minimum server version 12.0). Each ``field_id`` must be a channel attribute: a field in the ``access_control`` property group with ``object_type`` ``channel`` and ``target_type`` ``system``. Returns 400 for an unknown or repeated ``field_id`` or an attribute that isn't enabled or licensed on the server, and 403 for a field the caller isn't allowed to set.
+
 
         `Read in Mattermost API docs (channels - CreateChannel) <https://developers.mattermost.com/api-documentation/#/operations/CreateChannel>`_
 
@@ -88,6 +91,7 @@ class Channels(Base):
             "type": type,
             "managed_category_name": managed_category_name,
             "default_category_name": default_category_name,
+            "property_values": property_values,
         }
         return self.client.post("""/api/v4/channels""", options=__options)
 
@@ -239,6 +243,7 @@ class Channels(Base):
         display_name: str | None = None,
         purpose: str | None = None,
         header: str | None = None,
+        group_constrained: bool | None = None,
     ):
         """Update a channel
 
@@ -248,11 +253,19 @@ class Channels(Base):
         display_name: The non-unique UI name for the channel
         purpose: A short description of the purpose of the channel
         header: Markdown-formatted text to display in the header of the channel
+        group_constrained: When true, only members of the linked groups can join the channel. Changing it requires ``manage_channel_roles``, and it can only be set to true when at least one group is linked to the channel.
 
         `Read in Mattermost API docs (channels - UpdateChannel) <https://developers.mattermost.com/api-documentation/#/operations/UpdateChannel>`_
 
         """
-        __options = {"id": id, "name": name, "display_name": display_name, "purpose": purpose, "header": header}
+        __options = {
+            "id": id,
+            "name": name,
+            "display_name": display_name,
+            "purpose": purpose,
+            "header": header,
+            "group_constrained": group_constrained,
+        }
         return self.client.put(f"/api/v4/channels/{channel_id}", options=__options)
 
     def delete_channel(self, channel_id: str):
@@ -285,7 +298,7 @@ class Channels(Base):
         display_name: The non-unique UI name for the channel. Cannot be updated for direct or group message channels.
         purpose: A short description of the purpose of the channel. Cannot be updated for direct or group message channels.
         header: Markdown-formatted text to display in the header of the channel
-        group_constrained: When true, only members of the linked LDAP groups can join the channel. Only applicable to public and private channels.
+        group_constrained: When true, only members of the linked LDAP groups can join the channel. Only applicable to public and private channels. Changing it requires ``manage_channel_roles``, and it can only be set to true when at least one group is linked to the channel.
         autotranslation: Enable or disable automatic message translation in the channel. Requires the auto-translation feature and appropriate channel permission. May be restricted for direct and group message channels by server configuration.
         banner_info:
         managed_category_name: The name of the managed category to assign this channel to. Set to an empty string to clear. Requires an Enterprise license and the ``ManagedChannelCategories`` feature flag to be enabled.
@@ -307,27 +320,34 @@ class Channels(Base):
         }
         return self.client.put(f"/api/v4/channels/{channel_id}/patch", options=__options)
 
-    def update_channel_privacy(self, channel_id: str, privacy: str):
+    def update_channel_privacy(
+        self, channel_id: str, privacy: str, property_values: list[dict[str, Any]] | None = None
+    ):
         """Update channel's privacy
 
         channel_id: Channel GUID
         privacy: Channel privacy setting: 'O' for a public channel, 'P' for a private channel
+        property_values: Channel attribute values to set with the new privacy (minimum server version 12.2). Each ``field_id`` must be a channel attribute: a field in the ``access_control`` property group with ``object_type`` ``channel`` and ``target_type`` ``system``. A required attribute the caller can set needs a value, either already on the channel or supplied here. Returns 400 for an unknown or repeated ``field_id``, an attribute that isn't enabled or licensed on the server, or a required attribute left without a value, and 403 for a field the caller isn't allowed to set.
+
 
         `Read in Mattermost API docs (channels - UpdateChannelPrivacy) <https://developers.mattermost.com/api-documentation/#/operations/UpdateChannelPrivacy>`_
 
         """
-        __options = {"privacy": privacy}
+        __options = {"privacy": privacy, "property_values": property_values}
         return self.client.put(f"/api/v4/channels/{channel_id}/privacy", options=__options)
 
-    def restore_channel(self, channel_id: str):
+    def restore_channel(self, channel_id: str, property_values: list[dict[str, Any]] | None = None):
         """Restore a channel
 
         channel_id: Channel GUID
+        property_values: Channel attribute values to set with the restored channel (minimum server version 12.2). Each ``field_id`` must be a channel attribute: a field in the ``access_control`` property group with ``object_type`` ``channel`` and ``target_type`` ``system``. A required attribute the caller can set needs a value, either already on the channel or supplied here. Returns 400 for an unknown or repeated ``field_id``, an attribute that isn't enabled or licensed on the server, or a required attribute left without a value, and 403 for a field the caller isn't allowed to set.
+
 
         `Read in Mattermost API docs (channels - RestoreChannel) <https://developers.mattermost.com/api-documentation/#/operations/RestoreChannel>`_
 
         """
-        return self.client.post(f"/api/v4/channels/{channel_id}/restore")
+        __options = {"property_values": property_values}
+        return self.client.post(f"/api/v4/channels/{channel_id}/restore", options=__options)
 
     def move_channel(self, channel_id: str, team_id: str, force: bool | None = None):
         """Move a channel
@@ -878,16 +898,33 @@ class Channels(Base):
         """
         return self.client.get(f"/api/v4/channels/{channel_id}/common_teams")
 
-    def convert_group_message_to_channel(self, channel_id: str, team_id: str):
+    def convert_group_message_to_channel(
+        self,
+        channel_id: str,
+        team_id: str,
+        name: str | None = None,
+        display_name: str | None = None,
+        property_values: list[dict[str, Any]] | None = None,
+    ):
         """Convert group message to private channel
 
         channel_id: Group message channel ID
         team_id:
+        name: The unique handle for the converted channel
+        display_name: The display name of the converted channel
+        property_values: Channel attribute values to set with the converted channel (minimum server version 12.2). Each ``field_id`` must be a channel attribute: a field in the ``access_control`` property group with ``object_type`` ``channel`` and ``target_type`` ``system``. A required attribute the caller can set needs a value, either already on the channel or supplied here. Returns 400 for an unknown or repeated ``field_id``, an attribute that isn't enabled or licensed on the server, or a required attribute left without a value, and 403 for a field the caller isn't allowed to set.
+
 
         `Read in Mattermost API docs (channels - ConvertGroupMessageToChannel) <https://developers.mattermost.com/api-documentation/#/operations/ConvertGroupMessageToChannel>`_
 
         """
-        __options = {"channel_id": channel_id, "team_id": team_id}
+        __options = {
+            "channel_id": channel_id,
+            "team_id": team_id,
+            "name": name,
+            "display_name": display_name,
+            "property_values": property_values,
+        }
         return self.client.post(f"/api/v4/channels/{channel_id}/convert_to_channel", options=__options)
 
     def get_channel_access_control_attributes(self, channel_id: str):

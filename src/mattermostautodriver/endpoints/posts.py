@@ -91,7 +91,8 @@ class Posts(Base):
 
         post_id: ID of the post to get
         include_deleted: Defines if result should include deleted posts, must have 'manage_system' (admin) permission. Default: ``False`` (applied server-side when omitted)
-        propertyGroup: The name of a single property group whose values should be hydrated onto each post's metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no support for requesting more than one group per request.
+        propertyGroup: The name of a single property group whose values should be hydrated onto each post's metadata. Post attributes live in the ``access_control`` group. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no support for requesting more than one group per request.
+        When this parameter is set, the response carries no ``ETag`` header and ``If-None-Match`` is ignored, so the full response is always returned.
 
 
         `Read in Mattermost API docs (posts - GetPost) <https://developers.mattermost.com/api-documentation/#/operations/GetPost>`_
@@ -201,13 +202,14 @@ class Posts(Base):
         perPage: The number of posts per page Default: ``0`` (applied server-side when omitted)
         fromPost: The post_id to return the next page of posts from Default: ``''`` (applied server-side when omitted)
         fromCreateAt: The create_at timestamp to return the next page of posts from Default: ``0`` (applied server-side when omitted)
-        fromUpdateAt: The update_at timestamp to return the next page of posts from. You cannot set this flag with direction=down. Default: ``0`` (applied server-side when omitted)
+        fromUpdateAt: The update_at timestamp to return the next page of posts from. You cannot set this with fromCreateAt, and with updatesOnly you cannot use direction=up. Default: ``0`` (applied server-side when omitted)
         direction: The direction to return the posts. Either up or down. Default: ``''`` (applied server-side when omitted)
         skipFetchThreads: Whether to skip fetching threads or not Default: ``False`` (applied server-side when omitted)
         collapsedThreads: Whether the client uses CRT or not Default: ``False`` (applied server-side when omitted)
         collapsedThreadsExtended: Whether to return the associated users as part of the response or not Default: ``False`` (applied server-side when omitted)
-        updatesOnly: This flag is used to make the API work with the updateAt value. If you set this flag, you must set a value for fromUpdateAt. Default: ``False`` (applied server-side when omitted)
-        propertyGroup: The name of a single property group whose values should be hydrated onto each post's metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no support for requesting more than one group per request.
+        updatesOnly: This flag is used to make the API work with the updateAt value. If you set this flag, you must set a value for fromUpdateAt. With direction=down, replies deleted since fromUpdateAt are included, with ``delete_at`` set, an empty message and an empty metadata object. A deleted root post still returns 404. Minimum server version for deleted replies is 12.1. Default: ``False`` (applied server-side when omitted)
+        propertyGroup: The name of a single property group whose values should be hydrated onto each post's metadata. Post attributes live in the ``access_control`` group. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no support for requesting more than one group per request.
+        When this parameter is set, the response carries no ``ETag`` header and ``If-None-Match`` is ignored, so the full response is always returned.
 
 
         `Read in Mattermost API docs (posts - GetPostThread) <https://developers.mattermost.com/api-documentation/#/operations/GetPostThread>`_
@@ -309,7 +311,8 @@ class Posts(Base):
         skipFetchThreads: Whether to skip fetching threads or not. Default: ``False`` (applied server-side when omitted)
         collapsedThreads: Whether the client uses CRT or not. Default: ``False`` (applied server-side when omitted)
         collapsedThreadsExtended: Whether to return the associated users as part of the response or not. Default: ``False`` (applied server-side when omitted)
-        propertyGroup: The name of a single property group whose values should be hydrated onto each post's metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no support for requesting more than one group per request.
+        propertyGroup: The name of a single property group whose values should be hydrated onto each post's metadata. Post attributes live in the ``access_control`` group. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no support for requesting more than one group per request.
+        When this parameter is set, the response carries no ``ETag`` header and ``If-None-Match`` is ignored, so the full response is always returned.
 
 
         `Read in Mattermost API docs (posts - GetPostsForChannel) <https://developers.mattermost.com/api-documentation/#/operations/GetPostsForChannel>`_
@@ -350,7 +353,8 @@ class Posts(Base):
         skipFetchThreads: Whether to skip fetching threads or not Default: ``False`` (applied server-side when omitted)
         collapsedThreads: Whether the client uses CRT or not Default: ``False`` (applied server-side when omitted)
         collapsedThreadsExtended: Whether to return the associated users as part of the response or not Default: ``False`` (applied server-side when omitted)
-        propertyGroup: The name of a single property group whose values should be hydrated onto each post's metadata. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no support for requesting more than one group per request.
+        propertyGroup: The name of a single property group whose values should be hydrated onto each post's metadata. Post attributes live in the ``access_control`` group. Only **PSAv2** groups are accepted; passing a legacy v1 group, or an unrecognized name, returns 404. There is no support for requesting more than one group per request.
+        When this parameter is set, the response carries no ``ETag`` header and ``If-None-Match`` is ignored, so the full response is always returned.
 
 
         `Read in Mattermost API docs (posts - GetPostsAroundLastUnread) <https://developers.mattermost.com/api-documentation/#/operations/GetPostsAroundLastUnread>`_

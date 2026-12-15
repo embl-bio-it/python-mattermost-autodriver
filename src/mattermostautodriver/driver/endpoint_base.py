@@ -69,7 +69,6 @@ from ..endpoints.terms_of_service import TermsOfService
 from ..endpoints.threads import Threads
 from ..endpoints.timeline import Timeline
 from ..endpoints.uploads import Uploads
-from ..endpoints.usage import Usage
 from ..endpoints.users import Users
 from ..endpoints.views import Views
 from ..endpoints.webhooks import Webhooks
@@ -148,7 +147,6 @@ class TypedBaseDriverWithEndpoints(BaseDriver):
         self.threads = Threads(self.client)
         self.timeline = Timeline(self.client)
         self.uploads = Uploads(self.client)
-        self.usage = Usage(self.client)
         self.users = Users(self.client)
         self.views = Views(self.client)
         self.webhooks = Webhooks(self.client)

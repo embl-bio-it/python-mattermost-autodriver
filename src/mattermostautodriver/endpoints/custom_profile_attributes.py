@@ -18,7 +18,8 @@ class CustomProfileAttributes(Base):
 
         name: The internal identifier for this attribute. Must match ``^[A-Za-z_][A-Za-z0-9_]*$`` and must not be a CEL reserved word (true, false, null, in, as, break, const, continue, else, for, function, if, import, let, loop, package, namespace, return, var, void, while). This name is used in ABAC policy expressions as ``user.attributes.<name>``.
 
-        type:
+        type: The type of attribute. ``rank`` is a select with ordered options; ``graph`` is a multiselect whose options can sit below other options.
+
         attrs:
 
         `Read in Mattermost API docs (custom_profile_attributes - CreateCPAField) <https://developers.mattermost.com/api-documentation/#/operations/CreateCPAField>`_
@@ -35,7 +36,8 @@ class CustomProfileAttributes(Base):
         field_id: Custom Profile Attribute field GUID
         name: New name for the attribute. When changed, must match ``^[A-Za-z_][A-Za-z0-9_]*$`` and must not be a CEL reserved word. Pre-existing fields with non-conforming names remain patchable on all other attributes; the validation only fires when ``name`` actually changes.
 
-        type:
+        type: The type of attribute. ``rank`` is a select with ordered options; ``graph`` is a multiselect whose options can sit below other options.
+
         attrs:
 
         `Read in Mattermost API docs (custom_profile_attributes - PatchCPAField) <https://developers.mattermost.com/api-documentation/#/operations/PatchCPAField>`_
@@ -54,7 +56,7 @@ class CustomProfileAttributes(Base):
         """
         return self.client.delete(f"/api/v4/custom_profile_attributes/fields/{field_id}")
 
-    def patch_cpa_values(self, options: list[dict[str, Any]]):
+    def patch_cpa_values(self, options: dict[str, Any]):
         """Patch Custom Profile Attribute values
         `Read in Mattermost API docs (custom_profile_attributes - PatchCPAValues) <https://developers.mattermost.com/api-documentation/#/operations/PatchCPAValues>`_
 
@@ -78,7 +80,7 @@ class CustomProfileAttributes(Base):
         """
         return self.client.get(f"/api/v4/users/{user_id}/custom_profile_attributes")
 
-    def patch_cpa_values_for_user(self, user_id: str, options: list[dict[str, Any]]):
+    def patch_cpa_values_for_user(self, user_id: str, options: dict[str, Any]):
         """Update custom profile attribute values for a user
 
         user_id: User GUID

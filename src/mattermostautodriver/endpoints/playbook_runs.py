@@ -365,7 +365,7 @@ class PlaybookRuns(Base):
         `Read in Mattermost API docs (playbook_runs - itemRun) <https://developers.mattermost.com/api-documentation/#/operations/itemRun>`_
 
         """
-        return self.client.put(f"/plugins/playbooks/api/v0/runs/{id}/checklists/{checklist}/item/{item}/run")
+        return self.client.post(f"/plugins/playbooks/api/v0/runs/{id}/checklists/{checklist}/item/{item}/run")
 
     def get_run_property_fields(self, id: str, updated_since: int | None = None):
         """Get property fields for a playbook run
@@ -401,3 +401,34 @@ class PlaybookRuns(Base):
 
         """
         return self.client.put(f"/plugins/playbooks/api/v0/runs/{id}/property_fields/{field_id}/value", options=options)
+
+    def export_playbook_run_report(
+        self,
+        id: str,
+        format: str,
+        sections: str | None = None,
+        transcript_mode: str | None = None,
+        time_zone: str | None = None,
+    ):
+        """Export a playbook run as an HTML or Markdown report
+
+        id: ID of the playbook run to export.
+        format: ``html`` for a self-contained HTML document, which the client
+        downloads or browser-prints to PDF; ``md`` for Mattermost-flavored
+        Markdown, with @mentions in code spans so pasting it notifies no one.
+
+        sections: Comma-separated list of section tokens to include. Allowed:
+        ``summary``, ``timeline``, ``updates``, ``tasks``, ``retro``, ``transcript``.
+        ``summary`` and ``updates`` are always included. Omit for every
+        section but the transcript.
+
+        transcript_mode: How the transcript is ordered; defaults to ``threaded``.
+        time_zone: IANA time zone every time in the report is shown in, such as
+        ``Asia/Karachi``. Defaults to the requester's time zone.
+
+
+        `Read in Mattermost API docs (playbook_runs - exportPlaybookRunReport) <https://developers.mattermost.com/api-documentation/#/operations/exportPlaybookRunReport>`_
+
+        """
+        __params = {"format": format, "sections": sections, "transcript_mode": transcript_mode, "time_zone": time_zone}
+        return self.client.get(f"/plugins/playbooks/api/v0/runs/{id}/report", params=__params)

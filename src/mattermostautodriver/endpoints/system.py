@@ -359,25 +359,39 @@ class System(Base):
         log_levels: list[str] | None = None,
         date_from: str | None = None,
         date_to: str | None = None,
+        search: str | None = None,
+        fields: dict[str, Any] | None = None,
         page: int | None = None,
         logs_per_page: str | None = None,
     ):
         """Query server logs with filters
 
-        server_names:
+        server_names: Names of the nodes to return logs from. Leave empty to return logs from every node. Node names are the keys of the response. ``default`` always refers to the node handling the request. Names that don't match a node are ignored.
+
         log_levels:
         date_from: Inclusive start of the time range. The server parses this using the layout ``YYYY-MM-DD HH:MM:SS.mmm ±HH:MM`` (milliseconds optional; timezone offset required), matching Go reference time ``2006-01-02 15:04:05.999 -07:00``.
 
         date_to: Inclusive end of the time range. Same format as ``date_from`` (``YYYY-MM-DD HH:MM:SS.mmm ±HH:MM``, e.g. ``2006-01-02 15:04:05.999 -07:00``).
 
+        search: Returns only entries with a field, other than ``level`` and ``timestamp``, whose value contains this text, ignoring case. Fields that aren't strings are matched against their JSON. Leave empty to return every entry.
+
+        fields: Returns only entries whose top-level field, named by each key, equals one of the key's values. Every key must match. Matching is exact and case-sensitive, and fields that aren't strings are matched against their JSON. Keys can't be empty, ``level`` or ``timestamp``, and keys and values are at most 256 characters. Leave out to return every entry.
+
         page: The page to select. Default: ``0`` (applied server-side when omitted)
-        logs_per_page: The number of logs per page. Default: ``'10000'`` (applied server-side when omitted)
+        logs_per_page: The number of matching entries to return from each node, newest first. Values above 10000 are treated as 10000. A node that returns this many entries may have older matching entries; download the log file to see them. Default: ``'10000'`` (applied server-side when omitted)
 
         `Read in Mattermost API docs (system - QueryLogs) <https://developers.mattermost.com/api-documentation/#/operations/QueryLogs>`_
 
         """
         __params = {"page": page, "logs_per_page": logs_per_page}
-        __options = {"server_names": server_names, "log_levels": log_levels, "date_from": date_from, "date_to": date_to}
+        __options = {
+            "server_names": server_names,
+            "log_levels": log_levels,
+            "date_from": date_from,
+            "date_to": date_to,
+            "search": search,
+            "fields": fields,
+        }
         return self.client.post("""/api/v4/logs/query""", params=__params, options=__options)
 
     def get_analytics_old(self, name: str | None = None, team_id: str | None = None):

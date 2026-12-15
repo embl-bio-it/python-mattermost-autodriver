@@ -25,14 +25,15 @@ class Properties(Base):
         group_name: The name of the property group
         object_type: The type of object this property field applies to
         name: The name of the property field
-        type: The type of property field
+        type: The type of property field. ``rank`` is a select whose options are ordered by the ``rank`` each option carries. ``graph`` is a hierarchical multiselect: its options can sit below other options.
+
         attrs: Additional attributes for the property field
         target_type: The scope level of the property
         target_id: The ID of the target
         permission_field: Permission level for editing (and deleting) the field definition. ``creator`` grants the user recorded in the field's ``created_by``, in addition to everyone ``admin`` grants. It is only valid on fields whose object type is ``post`` or ``channel``; any other object type is rejected with 400. Only system admins can set this; ignored for non-admin users. Default: ``'member'`` (applied server-side when omitted)
         permission_values: Permission level for setting values on objects. ``creator`` grants the creator of the object the value is attached to — the post's author for ``post`` fields, the channel's creator for ``channel`` fields — in addition to everyone ``admin`` grants. It is only valid on fields whose object type is ``post`` or ``channel``; any other object type is rejected with 400. Only system admins can set this; ignored for non-admin users. Default: ``'member'`` (applied server-side when omitted)
         permission_options: Permission level for managing options on select/multiselect fields. ``creator`` grants the user recorded in the field's ``created_by``, in addition to everyone ``admin`` grants. It is only valid on fields whose object type is ``post`` or ``channel``; any other object type is rejected with 400. Only system admins can set this; ignored for non-admin users. Default: ``'member'`` (applied server-side when omitted)
-        linked_field_id: The ID of a template field to link to. The source must be a template field in the same group, must not itself be linked, and must not be deleted. When set, the created field inherits the source's type, options, and security attributes; the ``type`` field in the request body is ignored. Can only be set at creation time.
+        linked_field_id: The ID of a template field to link to. The source must be a template field in the same group, must not itself be linked, and must not be deleted. When set, the created field inherits the source's type, options, and security attributes; the ``type`` field in the request body is ignored. Can only be set at creation time. To unlink the field later, patch ``linked_field_id`` to an empty string.
 
 
         `Read in Mattermost API docs (properties - CreatePropertyField) <https://developers.mattermost.com/api-documentation/#/operations/CreatePropertyField>`_
@@ -102,6 +103,17 @@ class Properties(Base):
         }
         return self.client.get(f"/api/v4/properties/groups/{group_name}/{object_type}/fields", params=__params)
 
+    def get_channel_attribute_compliance_summary_for_new_field(self, group_name: str, object_type: str):
+        """Summarize channels missing a value for a new channel attribute
+
+        group_name: The name of the property group. Only ``access_control`` is supported.
+        object_type: The type of object the property field applies to. Only ``channel`` is supported.
+
+        `Read in Mattermost API docs (properties - GetChannelAttributeComplianceSummaryForNewField) <https://developers.mattermost.com/api-documentation/#/operations/GetChannelAttributeComplianceSummaryForNewField>`_
+
+        """
+        return self.client.get(f"/api/v4/properties/groups/{group_name}/{object_type}/fields/missing_values/summary")
+
     def search_property_fields(
         self,
         group_name: str,
@@ -155,6 +167,24 @@ class Properties(Base):
         }
         return self.client.post(f"/api/v4/properties/groups/{group_name}/fields/search", options=__options)
 
+    def search_global_attributes(
+        self, term: str | None = None, source: str | None = None, resource_type: str | None = None
+    ):
+        """Search the Global Attributes listing
+
+        term: Case-insensitive substring matched against the display name and the field name.
+
+        source: Keep only rows from this source. ``plugin`` matches a field created by a plugin or owned by one; ``ldap``, ``saml``, and ``openid`` match a field synced from that identity source; ``managed`` matches a field with no plugin, sync source, or owner. Omit for every source.
+
+        resource_type: Keep only rows applying to this resource type: a template with a live linked field of that type, or an unlinked field of that type. A type this server does not offer (channel attributes need the ChannelAttributes feature flag and an Enterprise Advanced licence, post attributes the PostAttributes feature flag and an Enterprise Advanced licence) lists nothing. Omit for every resource type.
+
+
+        `Read in Mattermost API docs (properties - SearchGlobalAttributes) <https://developers.mattermost.com/api-documentation/#/operations/SearchGlobalAttributes>`_
+
+        """
+        __options = {"term": term, "source": source, "resource_type": resource_type}
+        return self.client.post("""/api/v4/properties/groups/access_control/attributes/search""", options=__options)
+
     def update_property_field(self, group_name: str, object_type: str, field_id: str, options: Any):
         """Update a property field
 
@@ -180,6 +210,123 @@ class Properties(Base):
 
         """
         return self.client.delete(f"/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}")
+
+    def get_property_field_options(
+        self,
+        group_name: str,
+        object_type: str,
+        field_id: str,
+        cursor_id: str | None = None,
+        cursor_create_at: int | None = None,
+        per_page: int | None = None,
+    ):
+        """Get property field options
+
+        group_name: The name of the property group
+        object_type: The object type of the property field
+        field_id: Property field ID
+        cursor_id: The ``next_cursor_id`` from the previous page. Send it together with ``cursor_create_at``, or send neither.
+
+        cursor_create_at: The ``next_cursor_create_at`` from the previous page. Send it together with ``cursor_id``, or send neither.
+
+        per_page: The number of options per page. The maximum is 200. Default: ``60`` (applied server-side when omitted)
+
+        `Read in Mattermost API docs (properties - GetPropertyFieldOptions) <https://developers.mattermost.com/api-documentation/#/operations/GetPropertyFieldOptions>`_
+
+        """
+        __params = {"cursor_id": cursor_id, "cursor_create_at": cursor_create_at, "per_page": per_page}
+        return self.client.get(
+            f"/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options", params=__params
+        )
+
+    def create_property_field_options(self, group_name: str, object_type: str, field_id: str, options: list[Any]):
+        """Create property field options
+
+        group_name: The name of the property group
+        object_type: The object type of the property field
+        field_id: Property field ID
+
+        `Read in Mattermost API docs (properties - CreatePropertyFieldOptions) <https://developers.mattermost.com/api-documentation/#/operations/CreatePropertyFieldOptions>`_
+
+        """
+        return self.client.post(
+            f"/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options", options=options
+        )
+
+    def update_property_field_options(self, group_name: str, object_type: str, field_id: str, options: list[Any]):
+        """Update property field options
+
+        group_name: The name of the property group
+        object_type: The object type of the property field
+        field_id: Property field ID
+
+        `Read in Mattermost API docs (properties - UpdatePropertyFieldOptions) <https://developers.mattermost.com/api-documentation/#/operations/UpdatePropertyFieldOptions>`_
+
+        """
+        return self.client.patch(
+            f"/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options", options=options
+        )
+
+    def delete_property_field_options(self, group_name: str, object_type: str, field_id: str, params: list[str]):
+        """Delete property field options
+
+        group_name: The name of the property group
+        object_type: The object type of the property field
+        field_id: Property field ID
+
+        `Read in Mattermost API docs (properties - DeletePropertyFieldOptions) <https://developers.mattermost.com/api-documentation/#/operations/DeletePropertyFieldOptions>`_
+
+        """
+        return self.client.delete(
+            f"/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/options", params=params
+        )
+
+    def get_channels_missing_attribute_value(
+        self, group_name: str, object_type: str, field_id: str, page: int | None = None, per_page: int | None = None
+    ):
+        """List channels missing a value for a channel attribute
+
+        group_name: The name of the property group. Only ``access_control`` is supported.
+        object_type: The type of object the property field applies to. Only ``channel`` is supported.
+        field_id: Property field ID
+        page: The page to select. Default: ``0`` (applied server-side when omitted)
+        per_page: The number of channels per page. Default: ``60`` (applied server-side when omitted)
+
+        `Read in Mattermost API docs (properties - GetChannelsMissingAttributeValue) <https://developers.mattermost.com/api-documentation/#/operations/GetChannelsMissingAttributeValue>`_
+
+        """
+        __params = {"page": page, "per_page": per_page}
+        return self.client.get(
+            f"/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values", params=__params
+        )
+
+    def get_channel_attribute_compliance_summary(self, group_name: str, object_type: str, field_id: str):
+        """Summarize channels missing a value for a channel attribute
+
+        group_name: The name of the property group. Only ``access_control`` is supported.
+        object_type: The type of object the property field applies to. Only ``channel`` is supported.
+        field_id: Property field ID
+
+        `Read in Mattermost API docs (properties - GetChannelAttributeComplianceSummary) <https://developers.mattermost.com/api-documentation/#/operations/GetChannelAttributeComplianceSummary>`_
+
+        """
+        return self.client.get(
+            f"/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values/summary"
+        )
+
+    def notify_channel_admins_of_missing_attribute_value(self, group_name: str, object_type: str, field_id: str):
+        """Notify channel admins about a missing channel attribute value
+
+        group_name: The name of the property group. Only ``access_control`` is supported.
+        object_type: The type of object the property field applies to. Only ``channel`` is supported.
+        field_id: Property field ID
+
+        `Read in Mattermost API docs (properties - NotifyChannelAdminsOfMissingAttributeValue) <https://developers.mattermost.com/api-documentation/#/operations/NotifyChannelAdminsOfMissingAttributeValue>`_
+
+        """
+        return self.client.post(
+            f"/api/v4/properties/groups/{group_name}/{object_type}/fields/{field_id}/missing_values/notify"
+        )
 
     def get_property_values(
         self,
