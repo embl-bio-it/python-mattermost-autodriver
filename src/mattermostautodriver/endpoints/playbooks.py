@@ -14,6 +14,8 @@ class Playbooks(Base):
         sort: str | None = None,
         direction: str | None = None,
         with_archived: bool | None = None,
+        with_membership_only: bool | None = None,
+        include_favorite: bool | None = None,
     ):
         """List all playbooks
 
@@ -23,6 +25,8 @@ class Playbooks(Base):
         sort: Field to sort the returned playbooks by title, number of stages or total number of steps. Default: ``'title'`` (applied server-side when omitted)
         direction: Direction (ascending or descending) followed by the sorting of the playbooks. Default: ``'asc'`` (applied server-side when omitted)
         with_archived: Includes archived playbooks in the result. Default: ``False`` (applied server-side when omitted)
+        with_membership_only: When true, return only playbooks the current user is a member of. Default: ``False`` (applied server-side when omitted)
+        include_favorite: Attach is_favorite for the current user on each returned playbook. Default: ``False`` (applied server-side when omitted)
 
         `Read in Mattermost API docs (playbooks - getPlaybooks) <https://developers.mattermost.com/api-documentation/#/operations/getPlaybooks>`_
 
@@ -34,6 +38,8 @@ class Playbooks(Base):
             "sort": sort,
             "direction": direction,
             "with_archived": with_archived,
+            "with_membership_only": with_membership_only,
+            "include_favorite": include_favorite,
         }
         return self.client.get("""/plugins/playbooks/api/v0/playbooks""", params=__params)
 
@@ -124,6 +130,16 @@ class Playbooks(Base):
         """
         return self.client.put(f"/plugins/playbooks/api/v0/playbooks/{id}", options=options)
 
+    def patch_playbook(self, id: str, options: Any | None = None):
+        """Partially update a playbook
+
+        id: ID of the playbook to update.
+
+        `Read in Mattermost API docs (playbooks - patchPlaybook) <https://developers.mattermost.com/api-documentation/#/operations/patchPlaybook>`_
+
+        """
+        return self.client.patch(f"/plugins/playbooks/api/v0/playbooks/{id}", options=options)
+
     def delete_playbook(self, id: str):
         """Delete a playbook
 
@@ -133,6 +149,48 @@ class Playbooks(Base):
 
         """
         return self.client.delete(f"/plugins/playbooks/api/v0/playbooks/{id}")
+
+    def add_playbook_member(self, id: str, userID: str):
+        """Add a member to a playbook
+
+        id: ID of the playbook.
+        userID: ID of the user to add as a member.
+
+        `Read in Mattermost API docs (playbooks - addPlaybookMember) <https://developers.mattermost.com/api-documentation/#/operations/addPlaybookMember>`_
+
+        """
+        return self.client.put(f"/plugins/playbooks/api/v0/playbooks/{id}/members/{userID}")
+
+    def remove_playbook_member(self, id: str, userID: str):
+        """Remove a member from a playbook
+
+        id: ID of the playbook.
+        userID: ID of the user to remove.
+
+        `Read in Mattermost API docs (playbooks - removePlaybookMember) <https://developers.mattermost.com/api-documentation/#/operations/removePlaybookMember>`_
+
+        """
+        return self.client.delete(f"/plugins/playbooks/api/v0/playbooks/{id}/members/{userID}")
+
+    def add_playbook_favorite(self, id: str):
+        """Favorite a playbook
+
+        id: ID of the playbook to favorite.
+
+        `Read in Mattermost API docs (playbooks - addPlaybookFavorite) <https://developers.mattermost.com/api-documentation/#/operations/addPlaybookFavorite>`_
+
+        """
+        return self.client.put(f"/plugins/playbooks/api/v0/playbooks/{id}/favorite")
+
+    def remove_playbook_favorite(self, id: str):
+        """Unfavorite a playbook
+
+        id: ID of the playbook to unfavorite.
+
+        `Read in Mattermost API docs (playbooks - removePlaybookFavorite) <https://developers.mattermost.com/api-documentation/#/operations/removePlaybookFavorite>`_
+
+        """
+        return self.client.delete(f"/plugins/playbooks/api/v0/playbooks/{id}/favorite")
 
     def get_playbook_property_fields(self, id: str, updated_since: int | None = None):
         """Get property fields for a playbook

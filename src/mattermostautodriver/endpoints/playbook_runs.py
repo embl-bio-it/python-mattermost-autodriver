@@ -19,6 +19,12 @@ class PlaybookRuns(Base):
         search_term: str | None = None,
         channel_id: str | None = None,
         omit_ended: bool | None = None,
+        include_favorites: bool | None = None,
+        skip_extras: bool | None = None,
+        skip_checklists: bool | None = None,
+        include_favorite: bool | None = None,
+        include_followers: bool | None = None,
+        include_playbook_title: bool | None = None,
         since: int | None = None,
     ):
         """List all playbook runs
@@ -34,6 +40,12 @@ class PlaybookRuns(Base):
         search_term: The returned list will contain only the playbook runs whose name contains the search term.
         channel_id: The returned list will contain only the playbook runs associated with this channel ID.
         omit_ended: When set to true, only active runs (with EndAt = 0) are returned. When false or omitted, both active and ended runs are returned. Default: ``False`` (applied server-side when omitted)
+        include_favorites: When listing with participant_or_follower_id, also include runs the user has favorited. Default: ``False`` (applied server-side when omitted)
+        skip_extras: Omit timeline events, status posts, and metrics from each run in the response. Default: ``False`` (applied server-side when omitted)
+        skip_checklists: Omit checklist payloads after computing task_total and task_completed. Default: ``False`` (applied server-side when omitted)
+        include_favorite: Attach is_favorite for the current user on each returned run. Default: ``False`` (applied server-side when omitted)
+        include_followers: Attach followers on each returned run. Default: ``False`` (applied server-side when omitted)
+        include_playbook_title: Attach playbook_title on each returned run. Default: ``False`` (applied server-side when omitted)
         since: Return only PlaybookRuns created/modified since the given timestamp (in milliseconds).
 
         `Read in Mattermost API docs (playbook_runs - listPlaybookRuns) <https://developers.mattermost.com/api-documentation/#/operations/listPlaybookRuns>`_
@@ -51,6 +63,12 @@ class PlaybookRuns(Base):
             "search_term": search_term,
             "channel_id": channel_id,
             "omit_ended": omit_ended,
+            "include_favorites": include_favorites,
+            "skip_extras": skip_extras,
+            "skip_checklists": skip_checklists,
+            "include_favorite": include_favorite,
+            "include_followers": include_followers,
+            "include_playbook_title": include_playbook_title,
             "since": since,
         }
         return self.client.get("""/plugins/playbooks/api/v0/runs""", params=__params)
@@ -151,17 +169,49 @@ class PlaybookRuns(Base):
         """
         return self.client.get(f"/plugins/playbooks/api/v0/runs/{id}")
 
-    def update_playbook_run(self, id: str, name: str | None = None, summary: str | None = None):
+    def update_playbook_run(
+        self,
+        id: str,
+        name: str | None = None,
+        summary: str | None = None,
+        channel_id: str | None = None,
+        create_channel_member_on_new_participant: bool | None = None,
+        remove_channel_member_on_removed_participant: bool | None = None,
+        status_update_broadcast_channels_enabled: bool | None = None,
+        status_update_broadcast_webhooks_enabled: bool | None = None,
+        broadcast_channel_ids: list[str] | None = None,
+        webhook_on_status_update_urls: list[str] | None = None,
+    ):
         """Update a playbook run
 
         id: ID of the playbook run to retrieve.
         name: The new name of the playbook run. Must not be empty.
         summary: The new summary of the playbook run. Can be empty to clear the summary.
+        channel_id: Move the run to this channel. The user needs permission to manage the channel's properties,
+        or read access for direct and group messages. Playbook runs can't move to direct or group
+        messages, and team channels must belong to the run's team.
+
+        create_channel_member_on_new_participant: Add new participants to the run's channel.
+        remove_channel_member_on_removed_participant: Remove participants from the run's channel when they leave the run.
+        status_update_broadcast_channels_enabled: Broadcast status updates to the broadcast channels.
+        status_update_broadcast_webhooks_enabled: Send status updates to the status update webhooks.
+        broadcast_channel_ids: Channels that receive status updates. The user must be able to post in any channel being added.
+        webhook_on_status_update_urls: HTTP or HTTPS URLs that receive status updates. At most 64.
 
         `Read in Mattermost API docs (playbook_runs - updatePlaybookRun) <https://developers.mattermost.com/api-documentation/#/operations/updatePlaybookRun>`_
 
         """
-        __options = {"name": name, "summary": summary}
+        __options = {
+            "name": name,
+            "summary": summary,
+            "channel_id": channel_id,
+            "create_channel_member_on_new_participant": create_channel_member_on_new_participant,
+            "remove_channel_member_on_removed_participant": remove_channel_member_on_removed_participant,
+            "status_update_broadcast_channels_enabled": status_update_broadcast_channels_enabled,
+            "status_update_broadcast_webhooks_enabled": status_update_broadcast_webhooks_enabled,
+            "broadcast_channel_ids": broadcast_channel_ids,
+            "webhook_on_status_update_urls": webhook_on_status_update_urls,
+        }
         return self.client.patch(f"/plugins/playbooks/api/v0/runs/{id}", options=__options)
 
     def get_playbook_run_metadata(self, id: str):
@@ -228,6 +278,51 @@ class PlaybookRuns(Base):
         """
         __options = {"owner_id": owner_id}
         return self.client.post(f"/plugins/playbooks/api/v0/runs/{id}/owner", options=__options)
+
+    def add_playbook_run_participants(self, id: str, user_ids: list[str], force_add_to_channel: bool | None = None):
+        """Add participants to a playbook run
+
+        id: ID of the playbook run.
+        user_ids:
+        force_add_to_channel: Add the users to the run's channel even if the run doesn't add new participants to the channel.
+
+        `Read in Mattermost API docs (playbook_runs - addPlaybookRunParticipants) <https://developers.mattermost.com/api-documentation/#/operations/addPlaybookRunParticipants>`_
+
+        """
+        __options = {"user_ids": user_ids, "force_add_to_channel": force_add_to_channel}
+        return self.client.post(f"/plugins/playbooks/api/v0/runs/{id}/participants", options=__options)
+
+    def remove_playbook_run_participants(self, id: str, user_ids: list[str]):
+        """Remove participants from a playbook run
+
+        id: ID of the playbook run.
+        user_ids:
+
+        `Read in Mattermost API docs (playbook_runs - removePlaybookRunParticipants) <https://developers.mattermost.com/api-documentation/#/operations/removePlaybookRunParticipants>`_
+
+        """
+        __params = {"user_ids": user_ids}
+        return self.client.delete(f"/plugins/playbooks/api/v0/runs/{id}/participants", params=__params)
+
+    def add_playbook_run_favorite(self, id: str):
+        """Favorite a playbook run
+
+        id: ID of the playbook run.
+
+        `Read in Mattermost API docs (playbook_runs - addPlaybookRunFavorite) <https://developers.mattermost.com/api-documentation/#/operations/addPlaybookRunFavorite>`_
+
+        """
+        return self.client.put(f"/plugins/playbooks/api/v0/runs/{id}/favorite")
+
+    def remove_playbook_run_favorite(self, id: str):
+        """Unfavorite a playbook run
+
+        id: ID of the playbook run.
+
+        `Read in Mattermost API docs (playbook_runs - removePlaybookRunFavorite) <https://developers.mattermost.com/api-documentation/#/operations/removePlaybookRunFavorite>`_
+
+        """
+        return self.client.delete(f"/plugins/playbooks/api/v0/runs/{id}/favorite")
 
     def add_checklist_item(
         self,
@@ -353,6 +448,22 @@ class PlaybookRuns(Base):
         __options = {"assignee_id": assignee_id}
         return self.client.put(
             f"/plugins/playbooks/api/v0/runs/{id}/checklists/{checklist}/item/{item}/assignee", options=__options
+        )
+
+    def item_set_task_actions(self, id: str, checklist: int, item: int, task_actions: list[dict[str, Any]]):
+        """Set task actions on a checklist item
+
+        id: ID of the playbook run.
+        checklist: Zero-based index of the checklist.
+        item: Zero-based index of the checklist item.
+        task_actions:
+
+        `Read in Mattermost API docs (playbook_runs - itemSetTaskActions) <https://developers.mattermost.com/api-documentation/#/operations/itemSetTaskActions>`_
+
+        """
+        __options = {"task_actions": task_actions}
+        return self.client.put(
+            f"/plugins/playbooks/api/v0/runs/{id}/checklists/{checklist}/item/{item}/task_actions", options=__options
         )
 
     def item_run(self, id: str, checklist: int, item: int):
